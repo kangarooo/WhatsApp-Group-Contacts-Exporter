@@ -1,39 +1,19 @@
 {
   "manifest_version": 3,
-  "name": "WhatsApp Group Contact Extractor",
-  "version": "1.0.0",
-  "description": "Extract WhatsApp group contacts (current, removed, past) into CSV with group name and year.",
-  "permissions": [
-    "storage",
-    "activeTab",
-    "scripting"
-  ],
-  "host_permissions": [
-    "https://web.whatsapp.com/*"
-  ],
+  "name": "Group Contacts Exporter",
+  "version": "2.0.0",
+  "description": "Export WhatsApp Web group members, admins and past members to CSV, Google Contacts CSV or vCard. Everything stays on your computer.",
+  "permissions": ["storage", "unlimitedStorage", "activeTab", "scripting"],
   "action": {
     "default_popup": "popup.html",
-    "default_icon": {
-      "16": "icons/icon16.png",
-      "32": "icons/icon32.png",
-      "48": "icons/icon48.png",
-      "128": "icons/icon128.png"
-    }
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
   },
-  "content_scripts": [
-    {
-      "matches": ["https://web.whatsapp.com/*"],
-      "js": ["content.js"],
-      "run_at": "document_idle"
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "group-contacts-exporter@kangarooo",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
     }
-  ],
-  "background": {
-    "service_worker": "background.js"
-  },
-  "icons": {
-    "16": "icons/icon16.png",
-    "32": "icons/icon32.png",
-    "48": "icons/icon48.png",
-    "128": "icons/icon128.png"
   }
 }

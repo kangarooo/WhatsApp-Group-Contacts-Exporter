@@ -1,89 +1,48 @@
-# WhatsApp-Group-Contacts-Exporter
-WhatsApp Group Contacts Exporter
+# WhatsApp Group Contacts Exporter
 
-Whatsapp group members list exporter into csv format for easy saving into google contacts
+Browser extension for **Chrome and Firefox** that exports the members of your WhatsApp Web groups to CSV, Google Contacts CSV or vCard.
 
+Names look like `2024 Group name - ★ Person`. The year is the year the group was created, ★ means you have the person saved.
 
-![License: Proprietary](https://img.shields.io/badge/License-Proprietary-red.svg)
+## Install
+
+**Chrome / Edge / Brave:** open `chrome://extensions`, turn on *Developer mode*, *Load unpacked*, choose this folder.
+
+**Firefox (140 or newer):** open `about:debugging#/runtime/this-firefox`, *Load Temporary Add-on*, choose `manifest.json`.
+A temporary add-on is removed when Firefox closes. To install it permanently, get it signed as *unlisted* on [addons.mozilla.org](https://addons.mozilla.org/developers/).
+
+## Use
+
+1. Log in to [web.whatsapp.com](https://web.whatsapp.com) and wait for chats to finish loading.
+2. Click the extension icon, then **Scan all groups**. No scrolling or opening groups needed.
+3. If some groups are listed as having no member list, open their *Group info* once and scan again.
+4. Filter, then export.
+
+## What it can and cannot get
+
+| Status | Meaning |
+|---|---|
+| current | In the member list now |
+| left / removed / past | No longer in the group, as recorded by WhatsApp Web |
+| was member | Cached member list of a group you are no longer in |
+| seen in history | Wrote or was added in a group, from messages stored in this browser |
+
+- It reads only what WhatsApp Web has stored in this browser. Older history that was never synced is not there, and WhatsApp itself lists past members only for a limited time.
+- In groups you were removed from, WhatsApp may have deleted the member list. Then only people found in chat history can be recovered.
+- Some people hide their number (WhatsApp `@lid` ids). They are in the CSV without a phone and are skipped in Google / vCard exports.
+- Every scan is merged with earlier ones, so someone who leaves later stays in your list as *past*.
+
+## Privacy
+
+Everything stays on your computer. No network requests, no analytics. Message text is never read, only who wrote and when.
+
+The exported files contain other people's phone numbers: keep them private and do not use them for bulk messaging. Automated export is not supported by WhatsApp and its terms restrict it, so use it at your own risk. Not affiliated with WhatsApp or Meta.
+
+## Development
+
+`scan.js` reads WhatsApp Web's internal IndexedDB (`model-storage`). If WhatsApp changes it, use **Diagnostics** in the popup: it copies store and field names without any contact data.
 
 ## License
 
-Copyright (c) 2026 [Jānis Ķengurs]. All rights reserved.
-
-This software and its source code are proprietary and confidential.
-Unauthorized copying, modification, distribution, sublicensing, or
-commercial use of this software, in whole or in part, is strictly
-prohibited without prior written permission from the copyright owner.
-
-For licensing or partnership inquiries, contact: [kangarooo@gmail.com]
-
-# WhatsApp Group Contact Extractor
-### Chrome Extension — v1.0.0
-
-Extract contacts from WhatsApp Web group chats into **CSV** or **VCF** files.
-Each contact is prefixed with the year and group name for easy sorting.
-
----
-
-## 📦 Installation
-
-1. **Unzip** this folder somewhere permanent (e.g. `~/chrome-extensions/whatsapp-extractor`)
-2. Open Chrome → **Menu → More Tools → Extensions** (or go to `chrome://extensions`)
-3. Enable **Developer Mode** (top-right toggle)
-4. Click **"Load unpacked"**
-5. Select the unzipped `whatsapp-extractor` folder
-6. The 💬 icon appears in your Chrome toolbar
-
----
-
-## 🚀 How to Use
-
-1. Open **[WhatsApp Web](https://web.whatsapp.com)** and log in
-2. Open a **group chat**
-3. Click the **group header** (top of the chat) to open **Group Info**
-4. **Scroll down** in the Group Info panel to load ALL members
-5. Click the extension icon → **Extract Current Group**
-6. Repeat for each group you want
-7. Click **Export CSV** or **Export VCF**
-
-> 💡 **Tip:** For past/removed members, scroll through the chat history
-> before extracting — the extension will also pick up system messages
-> about who joined or left.
-
----
-
-## 📊 CSV Format
-
-| Full Name | Group | Phone | Year | Role | Source |
-|-----------|-------|-------|------|------|--------|
-| 2025 Alice Smith [Work Team] | Work Team | +44 7... | 2025 | admin | current |
-| 2024 Bob Jones [Work Team] | Work Team | | 2024 | past member | left |
-
----
-
-## ✨ Features
-
-- **Extract current members** (admin badge detected)
-- **Past & removed members** from system messages in chat history
-- **Accumulate across groups** — keeps adding to your list
-- **Export CSV** — opens in Excel/Sheets, ready for import
-- **Export VCF** — import directly into iPhone, Android, Google Contacts
-- **Copy to clipboard** — paste anywhere
-- **Filter & search** by name, group, or status
-- **Deduplication** — no duplicate entries across runs
-
----
-
-## ⚠️ Notes
-
-- WhatsApp Web must be **open and active** in a Chrome tab
-- The extension reads the **visible DOM only** — scroll to load all members
-- Phone numbers are only visible if the contact is in your phone's contacts
-- This extension does **not** send any data externally — everything stays local
-
----
-
-## 🔒 Privacy
-
-All data is stored locally in Chrome's `storage.local`.
-Nothing is sent to any server. Source code is fully auditable.
+Copyright (c) 2026 Jānis Ķengurs. All rights reserved. Proprietary, see [LICENSE](LICENSE).
+Contact: kangarooo@gmail.com

@@ -15,10 +15,16 @@
   <p id="status" role="status">Open WhatsApp Web in this tab, then scan.</p>
   <details id="missing" hidden><summary></summary><ul></ul></details>
 
+  <details id="changes" hidden>
+    <summary></summary>
+    <ul></ul>
+    <button id="changes-csv">Download change log (CSV)</button>
+  </details>
+
   <div id="results" hidden>
     <p id="counts"></p>
     <input id="search" type="search" placeholder="Search name, number, group">
-    <div class="row">
+    <div class="filters">
       <select id="f-group" aria-label="Group"></select>
       <select id="f-status" aria-label="Status">
         <option value="">Any status</option>
@@ -30,6 +36,12 @@
         <option value="">All people</option>
         <option value="yes">★ Saved</option>
         <option value="no">Not saved</option>
+      </select>
+      <select id="f-multi" aria-label="Number of groups">
+        <option value="1">In any number of groups</option>
+        <option value="2">In 2+ of my groups</option>
+        <option value="3">In 3+ of my groups</option>
+        <option value="5">In 5+ of my groups</option>
       </select>
     </div>
     <ul id="list"></ul>

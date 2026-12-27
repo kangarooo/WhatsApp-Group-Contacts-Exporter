@@ -18,6 +18,11 @@ A temporary add-on is removed when Firefox closes. To install it permanently, ge
 3. If some groups are listed as having no member list, open their *Group info* once and scan again.
 4. Filter, then export.
 
+## Changes and overlaps
+
+- **Since previous scan** shows who joined, left or was removed. The change log keeps every change noticed so far and downloads as CSV. Changes are only seen when you scan, and a group is compared once both scans have its member list.
+- **In 2+ of my groups** shows people who appear in several groups, most groups first. Past memberships count too.
+
 ## What it can and cannot get
 
 | Status | Meaning |

@@ -5,13 +5,53 @@ const personKey = (r) => r.groupId + "|" + r.key;
 // Keeps people from earlier scans, so members who disappear later are not lost.
 function mergeRows(old, scan) {
   const fresh = new Map(scan.rows.map((r) => [personKey(r), r]));
+  const wids = new Set(scan.rows.map((r) => r.groupId + "|" + r.wid));
   const listed = new Set(scan.groups.filter((g) => g.cached && !g.iAmOut).map((g) => g.id));
   for (const r of old) {
-    if (fresh.has(personKey(r))) continue;
+    if (fresh.has(personKey(r)) || (r.wid && wids.has(r.groupId + "|" + r.wid))) continue;
     const gone = r.status === "current" && listed.has(r.groupId);
     fresh.set(personKey(r), gone ? { ...r, status: "past" } : r);
   }
   return [...fresh.values()].sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name));
+}
+
+// Who joined or left since the previous scan. A group is compared only if both scans have its
+// member list, so a first scan (or a list that failed to load) is not reported as changes.
+function diffRows(old, scan) {
+  const listed = new Set(scan.groups.filter((g) => g.cached && !g.iAmOut).map((g) => g.id));
+  const current = (rows) => rows.filter((r) => r.status === "current" && listed.has(r.groupId));
+  const before = current(old), now = current(scan.rows);
+  const compared = new Set(before.map((r) => r.groupId));
+  const ids = (r) => [personKey(r), r.groupId + "|" + (r.wid || r.key)];
+  const missingFrom = (rows) => {
+    const have = new Set(rows.flatMap(ids));
+    return (r) => compared.has(r.groupId) && !ids(r).some((id) => have.has(id));
+  };
+  const latest = new Map(scan.rows.map((r) => [personKey(r), r]));
+  return [
+    ...now.filter(missingFrom(before)).map((r) => ({ ...r, change: "joined" })),
+    ...before.filter(missingFrom(now)).map((r) => {
+      const status = latest.get(personKey(r))?.status;
+      return { ...r, change: status === "removed" ? "removed" : "left" };
+    }),
+  ];
+}
+
+// person -> number of different groups they appear in
+function groupCounts(rows) {
+  const groups = new Map();
+  for (const r of rows) {
+    if (!groups.has(r.key)) groups.set(r.key, new Set());
+    groups.get(r.key).add(r.groupId);
+  }
+  return new Map([...groups].map(([key, set]) => [key, set.size]));
+}
+
+function toChangesCsv(log) {
+  return csv([
+    ["Noticed On", "Change", "Full Name", "Group", "Name", "Phone"],
+    ...log.map((r) => [isoDate(r.noticed), r.change, displayName(r), r.group, r.name, r.phone]),
+  ]);
 }
 
 // "2024 Group name - ★ Person" (★ = saved in your contacts)
@@ -28,10 +68,10 @@ function csv(table) {
   return "\uFEFF" + table.map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
 }
 
-function toCsv(rows) {
+function toCsv(rows, counts = groupCounts(rows)) {
   return csv([
-    ["Full Name", "Year", "Group", "Name", "WhatsApp Name", "Phone", "Saved", "Role", "Status", "Status Date"],
-    ...rows.map((r) => [displayName(r), r.year, r.group, r.name, r.waName, r.phone, r.saved ? "Yes" : "No", r.role, r.status, isoDate(r.date)]),
+    ["Full Name", "Year", "Group", "Name", "WhatsApp Name", "Phone", "Saved", "Role", "Status", "Status Date", "Groups"],
+    ...rows.map((r) => [displayName(r), r.year, r.group, r.name, r.waName, r.phone, r.saved ? "Yes" : "No", r.role, r.status, isoDate(r.date), counts.get(r.key)]),
   ]);
 }
 
@@ -73,4 +113,4 @@ function toVcf(rows) {
   ].join("\r\n")).join("\r\n") + "\r\n";
 }
 
-if (typeof module !== "undefined") module.exports = { mergeRows, displayName, toCsv, toGoogleCsv, toVcf };
+if (typeof module !== "undefined") module.exports = { mergeRows, diffRows, groupCounts, toChangesCsv, displayName, toCsv, toGoogleCsv, toVcf };

@@ -2,6 +2,8 @@
 const api = globalThis.browser ?? globalThis.chrome; // Firefox and Chrome
 const $ = (id) => document.getElementById(id);
 let rows = [];
+let log = []; // every join / leave noticed between scans
+let lastScan = 0;
 
 const status = (msg) => { $("status").textContent = msg; };
 
@@ -17,29 +19,47 @@ async function runInWhatsApp(func) {
 function filtered() {
   const q = $("search").value.toLowerCase();
   const g = $("f-group").value, s = $("f-status").value, saved = $("f-saved").value;
-  return rows.filter((r) =>
+  const min = Number($("f-multi").value), counts = groupCounts(rows);
+  const shown = rows.filter((r) =>
+    counts.get(r.key) >= min &&
     (!q || `${r.name} ${r.waName} ${r.phone} ${r.group}`.toLowerCase().includes(q)) &&
     (!g || r.groupId === g) &&
     (!s || (s === "current" ? r.status === "current"
       : s === "history" ? r.status === "was member" || r.status === "seen in history"
       : ["past", "left", "removed"].includes(r.status))) &&
     (!saved || r.saved === (saved === "yes")));
+  // people in the most groups first, each person's rows together
+  if (min > 1) shown.sort((a, b) => counts.get(b.key) - counts.get(a.key) || a.key.localeCompare(b.key));
+  return shown;
 }
 
 function renderList() {
-  const shown = filtered();
+  const shown = filtered(), counts = groupCounts(rows);
   const numbers = new Set(shown.map((r) => r.phone).filter(Boolean)).size;
   $("counts").textContent = `${shown.length} rows · ${new Set(shown.map((r) => r.groupId)).size} groups · ${numbers} phone numbers`;
   $("list").replaceChildren(...shown.slice(0, 200).map((r) => {
     const li = document.createElement("li");
     const meta = document.createElement("span");
-    meta.textContent = [r.phone || "number hidden", r.role, r.status, isoDate(r.date)].filter(Boolean).join(" · ");
+    meta.textContent = [r.phone || "number hidden", r.role, r.status, isoDate(r.date),
+      counts.get(r.key) > 1 ? `in ${counts.get(r.key)} groups` : ""].filter(Boolean).join(" · ");
     li.append(displayName(r), meta);
     return li;
   }));
 }
 
+function renderChanges() {
+  $("changes").hidden = !lastScan;
+  const latest = log.filter((r) => r.noticed === lastScan);
+  const joined = latest.filter((r) => r.change === "joined").length;
+  $("changes").querySelector("summary").textContent =
+    `Since previous scan: ${joined} joined, ${latest.length - joined} left or removed`;
+  $("changes").querySelector("ul").replaceChildren(...latest.slice(0, 200).map((r) =>
+    Object.assign(document.createElement("li"), { textContent: `${r.change}: ${r.name} (${r.group})` })));
+  $("changes-csv").hidden = !log.length;
+}
+
 function render() {
+  renderChanges();
   $("results").hidden = !rows.length;
   const groups = new Map(rows.map((r) => [r.groupId, `${r.year} ${r.group}`]));
   const selected = $("f-group").value;
@@ -58,8 +78,10 @@ $("scan").onclick = () => busy($("scan"), async () => {
   status("Reading WhatsApp's local data. Keep this window open…");
   const scan = await runInWhatsApp(scanWhatsApp);
   if (scan.error) throw new Error(scan.error);
+  lastScan = Date.now();
+  log = [...diffRows(rows, scan).map((r) => ({ ...r, noticed: lastScan })), ...log].slice(0, 5000);
   rows = mergeRows(rows, scan);
-  await api.storage.local.set({ rows });
+  await api.storage.local.set({ rows, log, lastScan });
   render();
   status(`Done: ${scan.groups.length} groups scanned.` + (scan.knowsMe ? "" : " Your own number was not detected, so you may be in the list."));
   const missing = scan.groups.filter((g) => !g.cached);
@@ -92,7 +114,8 @@ function exportAs(make, name, type, needsPhone) {
   }
   download(make(shown), name, type);
 }
-$("csv").onclick = () => exportAs(toCsv, "wa-groups.csv", "text/csv");
+$("changes-csv").onclick = () => download(toChangesCsv(log), "wa-group-changes.csv", "text/csv");
+$("csv").onclick = () => exportAs((shown) => toCsv(shown, groupCounts(rows)), "wa-groups.csv", "text/csv");
 $("google").onclick = () => exportAs(toGoogleCsv, "wa-google-contacts.csv", "text/csv", true);
 $("vcf").onclick = () => exportAs(toVcf, "wa-contacts.vcf", "text/vcard", true);
 
@@ -108,11 +131,18 @@ $("clear").onclick = async () => {
   armed = null;
   $("clear").textContent = "Clear saved list";
   rows = [];
-  await api.storage.local.remove("rows");
+  log = [];
+  lastScan = 0;
+  await api.storage.local.remove(["rows", "log", "lastScan"]);
   render();
   status("Saved list cleared.");
 };
 
-for (const id of ["search", "f-group", "f-status", "f-saved"]) $(id).oninput = renderList;
+for (const id of ["search", "f-group", "f-status", "f-saved", "f-multi"]) $(id).oninput = renderList;
 
-api.storage.local.get("rows").then((s) => { rows = s.rows || []; render(); });
+api.storage.local.get(["rows", "log", "lastScan"]).then((s) => {
+  rows = s.rows || [];
+  log = s.log || [];
+  lastScan = s.lastScan || 0;
+  render();
+});

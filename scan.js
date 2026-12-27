@@ -141,7 +141,7 @@ async function scanWhatsApp() {
     const add = (id, status, role, at) => {
       if (me.has(id)) return;
       const p = person(id);
-      if (!out.has(p.key)) out.set(p.key, { ...p, status, role, date: at || 0 });
+      if (!out.has(p.key)) out.set(p.key, { ...p, wid: id, status, role, date: at || 0 });
       else if (role === "admin") out.get(p.key).role = "admin";
     };
     const stillIn = g.cached && me.size ? [...g.current.keys()].some((id) => me.has(id)) : null;

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Group Contacts Exporter",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Export WhatsApp Web group members, admins and past members to CSV, Google Contacts CSV or vCard. Everything stays on your computer.",
   "permissions": ["storage", "unlimitedStorage", "activeTab", "scripting"],
   "action": {

@@ -22,3 +22,5 @@ button:disabled { opacity: .5; cursor: wait; }
 #list li { padding: 5px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 #list li span { display: block; }
 #missing ul { padding-left: 18px; max-height: 100px; overflow-y: auto; }
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#changes ul { padding-left: 18px; max-height: 120px; overflow-y: auto; margin-bottom: 6px; }
